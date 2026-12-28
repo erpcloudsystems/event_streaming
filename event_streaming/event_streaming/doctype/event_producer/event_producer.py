@@ -412,16 +412,16 @@ def set_insert(update, producer_site, event_producer):
 		sync_dependencies(doc, producer_site)
 
 	if update.use_same_name:
-		insert_synced_doc(doc, set_name=update.docname, set_child_names=False)
+		insert_synced_doc(doc, set_name=update.docname)
 	else:
 		# if event consumer is not saving documents with the same name as the producer
 		# store the remote docname in a custom field for future updates
 		doc.remote_docname = update.docname
 		doc.remote_site_name = event_producer
-		insert_synced_doc(doc, set_child_names=False)
+		insert_synced_doc(doc)
 
 
-def insert_synced_doc(doc, **insert_kwargs):
+def insert_synced_doc(doc, set_name=None):
 	"""Insert a document copied from the producer - the synced document itself
 	or a dependency fetched for it - the way it was made there.
 
@@ -435,6 +435,9 @@ def insert_synced_doc(doc, **insert_kwargs):
 	  whose voucher doesn't exist yet.
 	- Edit Posting Date and Time is set, or ERPNext's validate_posting_time()
 	  replaces the producer's posting date/time with the moment of the sync.
+	- Its rows keep the producer's names: a document made from an order refers
+	  to the order's rows by name, and would be refused with "Invalid reference
+	  Sales Order Item ..." if they were renamed here.
 	- It is flagged as written by event_streaming, so this site doesn't
 	  stream it back to the producer.
 	"""
@@ -449,7 +452,7 @@ def insert_synced_doc(doc, **insert_kwargs):
 		doc.set_posting_time = 1
 	doc.flags.via_event_streaming_sync = True
 
-	doc.insert(**insert_kwargs)
+	doc.insert(set_name=set_name, set_child_names=False)
 	if doc.flags.submit_after_sync_insert:
 		doc.submit()
 	return doc
@@ -687,7 +690,7 @@ def sync_mapped_dependencies(dependencies, producer_site):
 		doc = frappe._dict(json.loads(entry[1]))
 		docname = frappe.db.exists(doc.doctype, doc.name)
 		if not docname:
-			doc = insert_synced_doc(frappe.get_doc(doc), set_child_names=False)
+			doc = insert_synced_doc(frappe.get_doc(doc))
 			dependencies_created[entry[0]] = doc.name
 		else:
 			dependencies_created[entry[0]] = docname

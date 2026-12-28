@@ -37,7 +37,7 @@ class EventConsumer(Document):
 			ENABLED_DOCTYPES_CACHE_KEY,
 		)
 
-		frappe.cache().delete_value(ENABLED_DOCTYPES_CACHE_KEY)
+		frappe.cache.delete_value(ENABLED_DOCTYPES_CACHE_KEY)
 		return super().clear_cache()
 
 	def on_trash(self):

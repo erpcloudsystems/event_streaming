@@ -1,8 +1,8 @@
 # Copyright (c) 2020, Frappe Technologies and Contributors
 # License: MIT. See LICENSE
 # import frappe
-from frappe.tests.utils import FrappeTestCase
+from event_streaming.tests.utils import IntegrationTestCase
 
 
-class TestEventProducerLastUpdate(FrappeTestCase):
+class TestEventProducerLastUpdate(IntegrationTestCase):
 	pass

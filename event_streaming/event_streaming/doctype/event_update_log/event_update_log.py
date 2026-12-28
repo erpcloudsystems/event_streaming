@@ -108,7 +108,7 @@ def get_consumer_config(doctype: str) -> list:
 			ignore_ddl=True,
 		)
 
-	return frappe.cache().hget(ENABLED_DOCTYPES_CACHE_KEY, doctype, fetch_from_db) or []
+	return frappe.cache.hget(ENABLED_DOCTYPES_CACHE_KEY, doctype, fetch_from_db) or []
 
 
 def check_doctype_has_consumers(doctype: str) -> bool:

@@ -9,12 +9,12 @@ from frappe.core.doctype.user.user import generate_keys
 from frappe.frappeclient import FrappeClient
 from frappe.query_builder.utils import db_type_is
 from frappe.tests.test_query_builder import run_only_if
-from frappe.tests.utils import FrappeTestCase
+from event_streaming.tests.utils import IntegrationTestCase
 
 producer_url = "http://test_site_producer:8000"
 
 
-class TestEventProducer(FrappeTestCase):
+class TestEventProducer(IntegrationTestCase):
 	def setUp(self):
 		create_event_producer(producer_url)
 

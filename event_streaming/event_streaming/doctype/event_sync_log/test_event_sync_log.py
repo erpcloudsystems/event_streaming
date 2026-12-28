@@ -1,8 +1,8 @@
 # Copyright (c) 2019, Frappe Technologies and Contributors
 # License: MIT. See LICENSE
 # import frappe
-from frappe.tests.utils import FrappeTestCase
+from event_streaming.tests.utils import IntegrationTestCase
 
 
-class TestEventSyncLog(FrappeTestCase):
+class TestEventSyncLog(IntegrationTestCase):
 	pass
