@@ -1,6 +1,7 @@
 # License: MIT. See LICENSE
 from contextlib import contextmanager
 from unittest import SkipTest
+from unittest.mock import patch
 
 import frappe
 from frappe.utils import add_days, nowdate
@@ -186,14 +187,17 @@ class TestERPNextOverrides(IntegrationTestCase):
 
 def make_masters():
 	if not frappe.db.exists("Company", COMPANY):
-		frappe.get_doc(
-			doctype="Company",
-			company_name=COMPANY,
-			abbr=ABBR,
-			default_currency="EGP",
-			country="Egypt",
-			chart_of_accounts="Standard",
-		).insert()
+		# the default tax templates are not needed, and can't be made on a site
+		# with its own mandatory fields on them
+		with patch("erpnext.setup.doctype.company.company.setup_taxes_and_charges"):
+			frappe.get_doc(
+				doctype="Company",
+				company_name=COMPANY,
+				abbr=ABBR,
+				default_currency="EGP",
+				country="Egypt",
+				chart_of_accounts="Standard",
+			).insert()
 	if not frappe.db.exists("Item", ITEM):
 		frappe.get_doc(
 			doctype="Item",

@@ -488,16 +488,24 @@ def set_update(update, producer_site):
 			local_doc.set_posting_time = 1
 		local_doc.flags.via_event_streaming_sync = True
 		local_doc.save()
+		for row in local_doc.get_all_children():
+			# ERPNext 16 inserts Item Wise Tax Detail rows on its own during save()
+			# and leaves them marked as new: db_update_all() would insert them again
+			if row.is_new() and frappe.db.exists(row.doctype, row.name):
+				row.set("__islocal", 0)
 		local_doc.db_update_all()
 
 
 def update_row_removed(local_doc, removed):
 	"""Sync child table row deletion type update"""
 	for tablename, rownames in removed.items():
-		table = local_doc.get_table_field_doctype(tablename)
 		for row in rownames:
 			table_rows = local_doc.get(tablename)
 			child_table_row = get_child_table_row(table_rows, row)
+			if not child_table_row:
+				# not here under that name (e.g. ERPNext 16's Item Wise Tax
+				# Detail, named by each site itself): nothing to remove
+				continue
 			table_rows.remove(child_table_row)
 			local_doc.set(tablename, table_rows)
 	return local_doc
@@ -623,13 +631,17 @@ def sync_dependencies(document, producer_site):
 			sync_dynamic_link_dependencies(doc, dl_fields, producer_site)
 
 	def sync_child_table_dependencies(doc, table_fields, producer_site):
+		# the rows already hold the producer's values (the update has been applied
+		# to them), so their links are read from the rows themselves. Asking the
+		# producer for each row by name fails (403) for a row it doesn't have under
+		# that name, like ERPNext 16's Item Wise Tax Detail that each site makes
+		# on its own, and one such row stopped the whole update
 		for df in table_fields:
-			child_table = doc.get(df.fieldname)
-			for entry in child_table:
-				child_doc = producer_site.get_doc(entry.doctype, entry.name)
-				if child_doc:
-					child_doc = frappe._dict(child_doc)
-					set_dependencies(child_doc, frappe.get_meta(entry.doctype).get_link_fields(), producer_site)
+			link_fields = frappe.get_meta(df.options).get_link_fields()
+			if not link_fields:
+				continue
+			for entry in doc.get(df.fieldname) or []:
+				set_dependencies(entry, link_fields, producer_site)
 
 	def sync_link_dependencies(doc, link_fields, producer_site):
 		set_dependencies(doc, link_fields, producer_site)
